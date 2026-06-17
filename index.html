@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>AHAVA · The Dead Sea Descent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Inter:wght@200;300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --cream:#FAF7F2; --inset:#FAF6EE; --ink:#1F1D1A; --ink2:#3A3733; --muted:#7A746A;
+    --faint:#A89F92; --line:#E5E0D6; --gold:#C4A265; --gold-soft:#E7CF9B;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{margin:0;padding:0;background:#0b1a22;color:#fff;font-family:"Inter",sans-serif;
+    -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:hidden}
+  h1,h2,h3{font-family:"Playfair Display",Georgia,serif;font-weight:400;margin:0;letter-spacing:-.01em}
+  .serif{font-family:"Playfair Display",Georgia,serif}
+
+  /* fixed descent background — cross-fading depth layers */
+  #sky{position:fixed;inset:0;z-index:0;overflow:hidden}
+  .lyr{position:absolute;inset:0;opacity:0;transition:opacity .25s linear;will-change:opacity}
+  .l-surface{background:radial-gradient(80% 60% at 50% 8%, #eaf6fb 0%, #bfe0ec 26%, #8fc1d6 55%, #6aa6c0 100%)}
+  .l-sub{background:linear-gradient(180deg,#7fb4cc 0%,#4d8aa8 55%,#356f8c 100%)}
+  .l-deep{background:linear-gradient(180deg,#2f6483 0%,#1d4862 55%,#123146 100%)}
+  .l-mud{background:linear-gradient(180deg,#13283200 0%,#15242b 30%,#241c12 75%,#181206 100%)}
+  .l-sci{background:radial-gradient(70% 55% at 50% 42%, #f3fbfb 0%, #dcf0f1 30%, #b6dee1 60%, #8fc6cc 100%)}
+  .l-skin{background:radial-gradient(75% 60% at 50% 45%, #fbf5ec 0%, #f0e2cf 45%, #e4d0b6 100%)}
+  /* luminous Osmoter droplet (science) */
+  #drop{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.6);z-index:1;
+    width:140px;height:170px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;opacity:0;
+    background:radial-gradient(40% 35% at 42% 32%, #ffffff 0%, rgba(255,255,255,.5) 18%, rgba(150,205,210,.55) 45%, rgba(90,160,170,.65) 100%);
+    box-shadow:0 18px 50px rgba(80,150,160,.45), inset 0 -10px 30px rgba(70,130,140,.5);transition:opacity .3s}
+  #particles{position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(circle at 18% 30%, rgba(255,255,255,.18) 0 1.4px, transparent 2px) 0 0/120px 120px,
+              radial-gradient(circle at 65% 70%, rgba(255,255,255,.12) 0 1px, transparent 2px) 0 0/90px 90px,
+              radial-gradient(circle at 40% 50%, rgba(255,255,255,.10) 0 1px, transparent 2px) 0 0/150px 150px;
+    opacity:.0;transition:opacity .4s;will-change:transform}
+
+  /* HUD */
+  #hud{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:space-between;
+    align-items:center;padding:18px 20px;pointer-events:none;transition:opacity .5s}
+  .wordmark{font-weight:500;letter-spacing:.42em;font-size:12px;padding-left:.42em;color:#fff;mix-blend-mode:difference}
+  #sound{pointer-events:auto;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);
+    color:#fff;border-radius:999px;padding:7px 14px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+    cursor:pointer;backdrop-filter:blur(8px);display:flex;align-items:center;gap:8px}
+  #sound .wv{font-size:13px;letter-spacing:0}
+  #depth{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:20;text-align:right;
+    font-size:11px;letter-spacing:.14em;color:rgba(255,255,255,.6);font-variant-numeric:tabular-nums;transition:opacity .5s}
+  #depth .big{font-family:"Playfair Display",serif;font-size:20px;color:rgba(255,255,255,.92);display:block;margin-bottom:2px}
+
+  /* descent scenes */
+  #descent{position:relative;z-index:2}
+  .scene{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:80px 30px;position:relative}
+  .info{max-width:430px;opacity:0;transform:translateY(24px);transition:opacity 1s ease,transform 1s ease}
+  .info.in{opacity:1;transform:none}
+  .kicker{font-size:10.5px;letter-spacing:.4em;text-transform:uppercase;font-weight:400;color:var(--gold-soft);margin:0 0 18px}
+  .scene h2{font-size:30px;line-height:1.28;color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.25)}
+  .scene .lead{font-size:16px;line-height:1.75;font-weight:300;color:rgba(255,255,255,.86);margin-top:18px;text-shadow:0 1px 14px rgba(0,0,0,.3)}
+  .stat{margin-top:26px;display:inline-block;border-top:1px solid var(--gold-line,rgba(196,162,101,.5));
+    border-bottom:1px solid rgba(196,162,101,.5);padding:12px 4px}
+  .stat .n{font-family:"Playfair Display",serif;font-size:26px;color:var(--gold-soft)}
+  .stat .l{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:rgba(255,255,255,.7);margin-top:4px}
+  .scroll-cue{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.7);
+    font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;animation:bob 2.4s ease-in-out infinite}
+  .scroll-cue .ch{display:block;font-size:18px;margin-top:6px}
+  @keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(7px)}}
+  .dark h2,.dark .lead{color:var(--ink);text-shadow:none}
+  .dark .kicker{color:var(--gold)}
+  .dark .stat .l{color:var(--muted)} .dark .stat .n{color:var(--gold)}
+  .begin-btn{margin-top:30px;display:inline-flex;align-items:center;justify-content:center;gap:12px;
+    background:var(--ink);color:#fff;border:none;cursor:pointer;font-family:"Inter";font-weight:500;font-size:12px;
+    letter-spacing:.22em;text-transform:uppercase;padding:16px 34px;transition:background .3s}
+  .begin-btn:hover{background:var(--gold)}
+
+  /* ============ DIAGNOSTIC + PROTOCOL (light) ============ */
+  #diagnostic{position:relative;z-index:3;background:var(--cream);color:var(--ink);min-height:100vh}
+  .dpad{max-width:560px;margin:0 auto;padding:60px 28px 70px;min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+  .d-top{display:flex;align-items:center;gap:16px;margin-bottom:40px}
+  .d-top .ln{flex:1;height:1px;background:var(--line);position:relative}
+  .d-top .fill{position:absolute;inset:0 auto 0 0;background:var(--gold);transition:width .5s}
+  .d-top .st{font-size:11px;color:var(--faint);letter-spacing:.18em}
+  .q-kicker{font-size:10.5px;letter-spacing:.4em;text-transform:uppercase;color:var(--gold);text-align:center;margin:0}
+  .q-title{font-size:26px;line-height:1.3;text-align:center;margin:14px auto 0;max-width:430px;font-style:italic}
+  .options{margin-top:32px}
+  .opt{display:flex;align-items:flex-start;gap:18px;text-align:left;background:transparent;border:none;
+    border-top:1px solid var(--line);padding:19px 4px;cursor:pointer;width:100%;font-family:"Inter";transition:padding .2s}
+  .opt:last-child{border-bottom:1px solid var(--line)}
+  .opt:hover{padding-left:10px}
+  .opt .num{font-family:"Playfair Display",serif;font-style:italic;font-size:17px;color:var(--gold);min-width:26px}
+  .opt .ot{font-size:16px;color:var(--ink);line-height:1.4}
+  .opt .od{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5;font-weight:300}
+  .opt .oar{color:var(--gold);font-size:16px;opacity:0;align-self:center;transition:opacity .2s;margin-left:auto}
+  .opt:hover .oar{opacity:1}
+  .fade{animation:f .6s ease both}@keyframes f{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  /* protocol result */
+  .res-head{text-align:center;padding:8px 0 0}
+  .res-name{font-size:32px;font-style:italic;margin-top:12px}
+  .rule{display:flex;align-items:center;justify-content:center;gap:14px;margin:18px 0}
+  .rule .ln{height:1px;width:46px;background:rgba(196,162,101,.5)} .rule .st{color:var(--gold);font-size:12px}
+  .reading{font-size:15px;line-height:1.8;color:var(--ink2);font-weight:300;text-align:center;max-width:450px;margin:0 auto}
+  .set-h{display:flex;align-items:center;gap:14px;margin:38px 0 6px}
+  .set-h .lbl{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold)}
+  .set-h .ln{flex:1;height:1px;background:var(--line)}
+  .product{display:flex;gap:16px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
+  .product:last-of-type{border-bottom:1px solid var(--line)}
+  .product .pimg{width:58px;height:72px;flex:0 0 58px;background:var(--inset);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--faint);text-align:center;
+    line-height:1.3;padding:5px;white-space:pre-line}
+  .product .pl{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+  .product .pn{font-family:"Playfair Display",serif;font-size:16px;margin-top:3px}
+  .product .pw{font-size:12px;color:var(--muted);font-weight:300;margin-top:4px;line-height:1.45}
+  .product .px{font-size:13.5px;color:var(--ink);margin-top:6px}
+  .set-cta{margin-top:30px;background:#13242f;color:#fff;padding:28px 24px;text-align:center}
+  .set-cta .price{display:flex;align-items:baseline;justify-content:center;gap:12px;margin-bottom:6px}
+  .set-cta .now{font-family:"Playfair Display",serif;font-size:30px;color:#fff}
+  .set-cta .was{font-size:15px;color:rgba(255,255,255,.5);text-decoration:line-through}
+  .set-cta .save{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-soft);margin-bottom:18px}
+  .set-cta .btn{display:inline-flex;align-items:center;justify-content:center;width:100%;max-width:320px;margin:0 auto;
+    background:var(--gold);color:var(--ink);border:none;cursor:pointer;font-family:"Inter";font-weight:500;font-size:12px;
+    letter-spacing:.2em;text-transform:uppercase;padding:16px 22px;transition:background .3s,color .3s}
+  .set-cta .btn:hover{background:#fff}
+  .res-foot{text-align:center;padding:24px 0 0;color:var(--faint);font-size:11.5px;font-weight:300}
+  .res-foot a{color:var(--gold);text-decoration:none}
+  .mockup-flag{position:fixed;bottom:10px;left:10px;z-index:40;background:rgba(0,0,0,.35);color:#fff;
+    font-size:10px;padding:4px 10px;border-radius:999px;letter-spacing:.04em;backdrop-filter:blur(6px)}
+
+  @media(max-width:430px){ .scene h2{font-size:25px} .q-title{font-size:22px} .res-name{font-size:27px}
+    #depth{font-size:10px} #depth .big{font-size:17px} }
+</style>
+</head>
+<body>
+<div id="sky">
+  <div class="lyr l-surface"></div>
+  <div class="lyr l-sub"></div>
+  <div class="lyr l-deep"></div>
+  <div class="lyr l-mud"></div>
+  <div class="lyr l-sci"></div>
+  <div class="lyr l-skin"></div>
+</div>
+<div id="particles"></div>
+<div id="drop"></div>
+
+<div id="hud">
+  <span class="wordmark">AHAVA</span>
+  <button id="sound" onclick="toggleSound()"><span class="wv">≈</span><span id="soundtxt">Sound off</span></button>
+</div>
+<div id="depth"><span class="big">0 m</span>The Surface</div>
+
+<!-- ===== DESCENT ===== -->
+<main id="descent">
+  <section class="scene">
+    <div class="info">
+      <p class="kicker">The Dead Sea Descent</p>
+      <h2>The lowest point on earth.</h2>
+      <p class="lead">An archive of mineral science, four hundred metres below the surface of the world. Scroll to descend.</p>
+    </div>
+    <div class="scroll-cue">Descend<span class="ch">↓</span></div>
+  </section>
+
+  <section class="scene">
+    <div class="info">
+      <p class="kicker">The Source</p>
+      <h2>A water so dense it carries you.</h2>
+      <p class="lead">Ten times saltier than the ocean. Nothing about this place is ordinary — and neither is what it leaves behind.</p>
+      <div class="stat"><div class="n">34%</div><div class="l">Mineral salinity</div></div>
+    </div>
+  </section>
+
+  <section class="scene">
+    <div class="info">
+      <p class="kicker">The Mineral Depths</p>
+      <h2>Twenty-one minerals, held nowhere else.</h2>
+      <p class="lead">Magnesium, calcium, potassium — in concentrations the body recognises, suspended in the oldest water on earth.</p>
+      <div class="stat"><div class="n">21</div><div class="l">Essential minerals</div></div>
+    </div>
+  </section>
+
+  <section class="scene">
+    <div class="info">
+      <p class="kicker">The Bed of the Sea</p>
+      <h2>Where time becomes mud.</h2>
+      <p class="lead">At the deepest layer, millennia compress these minerals into a black, restorative silt — the raw beginning of every formula.</p>
+      <div class="stat"><div class="n">Millennia</div><div class="l">In the making</div></div>
+    </div>
+  </section>
+
+  <section class="scene">
+    <div class="info dark">
+      <p class="kicker">The Transformation</p>
+      <h2>Nature, made precise.</h2>
+      <p class="lead">From this raw source, AHAVA draws Osmoter™ — the proprietary mineral concentrate at the heart of every formula. The sea, distilled into science.</p>
+      <div class="stat"><div class="n">Osmoter™</div><div class="l">The mineral concentrate</div></div>
+    </div>
+  </section>
+
+  <section class="scene">
+    <div class="info dark">
+      <p class="kicker">The Skin</p>
+      <h2>Where mineral meets cell.</h2>
+      <p class="lead">At the microscopic surface of your skin, the science begins — replenishing, defending, renewing at the cellular level. The descent ends here.</p>
+      <button class="begin-btn" onclick="toDiagnostic()">Compose my protocol</button>
+    </div>
+  </section>
+</main>
+
+<!-- ===== DIAGNOSTIC + PROTOCOL ===== -->
+<section id="diagnostic"><div class="dpad" id="dpad"></div></section>
+
+<div class="mockup-flag">MOCKUP · placeholder products & prices</div>
+
+<script>
+/* =====================================================================
+   AHAVA · THE DEAD SEA DESCENT — scrollytelling + diagnostic (MOCKUP)
+   Quiet-luxury. Self-contained: synthesized ambient "waves" via WebAudio.
+   Products / prices are placeholders.
+   ===================================================================== */
+
+/* ---------- scroll-driven depth background ---------- */
+const layers=[...document.querySelectorAll("#sky .lyr")];
+const breaks=[0,.20,.40,.58,.78,1.0]; const SPAN=.22;
+const labels=[[0,"The Surface"],[.2,"The Source"],[.4,"The Mineral Depths"],[.58,"The Bed of the Sea"],[.78,"The Transformation"],[1,"The Skin"]];
+const sky=document.getElementById("sky"), drop=document.getElementById("drop"),
+      particles=document.getElementById("particles"), depthEl=document.getElementById("depth"),
+      hud=document.getElementById("hud"), descent=document.getElementById("descent");
+let ticking=false;
+function update(){
+  const dh=Math.max(1, descent.offsetHeight - window.innerHeight);
+  const p=Math.min(1,Math.max(0, window.scrollY/dh));
+  layers.forEach((el,i)=>{ const o=Math.max(0,1-Math.abs(p-breaks[i])/SPAN); el.style.opacity=o.toFixed(3); });
+  // Osmoter droplet appears across the science transition (Nature -> Science)
+  const dop=Math.max(0,1-Math.abs(p-0.78)/0.12);
+  drop.style.opacity=dop.toFixed(3);
+  drop.style.transform=`translate(-50%,-50%) scale(${(0.6+dop*0.5).toFixed(3)})`;
+  // mineral particles rise as we descend
+  particles.style.opacity=(p>.05&&p<.7?0.7:0).toFixed(2);
+  particles.style.transform=`translateY(${(-p*240).toFixed(0)}px)`;
+  // depth meter
+  const m=Math.round(p*400);
+  let lab=labels[0][1]; for(const [bp,nm] of labels){ if(p>=bp-0.06) lab=nm; }
+  depthEl.querySelector(".big").textContent = "−"+m+" m";
+  depthEl.lastChild.textContent = lab;
+  // fade HUD/meter once we leave the descent into the diagnostic
+  const past = window.scrollY > dh + window.innerHeight*0.35;
+  const op = past? "0":"1"; depthEl.style.opacity=op; hud.style.opacity = past?"0":"1";
+  ticking=false;
+}
+function onScroll(){ if(!ticking){ requestAnimationFrame(update); ticking=true; } }
+window.addEventListener("scroll",onScroll,{passive:true});
+window.addEventListener("resize",update);
+
+/* reveal scene info on enter */
+const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) e.target.classList.add("in"); }),{threshold:.4});
+document.querySelectorAll(".scene .info").forEach(el=>io.observe(el));
+update();
+
+/* ---------- ambient soundscape (synthesized soft waves) ---------- */
+let actx,gain,on=false;
+function toggleSound(){
+  if(!actx){
+    actx=new (window.AudioContext||window.webkitAudioContext)();
+    const sz=2*actx.sampleRate, buf=actx.createBuffer(1,sz,actx.sampleRate), d=buf.getChannelData(0);
+    let last=0; for(let i=0;i<sz;i++){ const w=Math.random()*2-1; last=(last+0.02*w)/1.02; d[i]=last*3.4; }
+    const src=actx.createBufferSource(); src.buffer=buf; src.loop=true;
+    const lp=actx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=460; lp.Q.value=0.6;
+    const lfo=actx.createOscillator(); lfo.frequency.value=0.11;
+    const lg=actx.createGain(); lg.gain.value=190; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+    gain=actx.createGain(); gain.gain.value=0;
+    src.connect(lp); lp.connect(gain); gain.connect(actx.destination); src.start();
+  }
+  on=!on; actx.resume();
+  gain.gain.linearRampToValueAtTime(on?0.10:0, actx.currentTime+0.7);
+  document.getElementById("soundtxt").textContent = on?"Sound on":"Sound off";
+  document.getElementById("sound").style.background = on?"rgba(196,162,101,.3)":"rgba(255,255,255,.12)";
+}
+
+/* ---------- diagnostic ---------- */
+const PROTOCOLS={
+  rejuvenate:{ name:"The Rejuvenating Ritual",
+    reading:"Your skin is asking for renewal. Built on the mineral-buffered strength of pRetinol™ and the Osmoter™ concentrate, this protocol restores firmness and smooths the signature of time — gradually, and without compromise.",
+    set:[
+      {bottle:"pRetinol\nSerum",line:"pRetinol",name:"pRetinol™ Renewal Serum",price:88,why:"Smooths lines and rebuilds firmness overnight."},
+      {bottle:"Recovery\nCream",line:"Night",name:"Night Recovery Cream",price:74,why:"Restores structure and comfort while you sleep."},
+      {bottle:"Eye\nCream",line:"Eyes",name:"Firming Eye Cream",price:56,why:"Targets the first lines around the eyes."}]},
+  replenish:{ name:"The Replenishing Ritual",
+    reading:"Your skin is asking for water. Dead Sea water and the Osmoter™ concentrate layer deep, time-released hydration — restoring suppleness and sealing in lasting comfort, hour after hour.",
+    set:[
+      {bottle:"Hyaluronic\nSerum",line:"Hydration",name:"Hyaluronic Acid Serum",price:78,why:"Bottomless, multi-weight hydration."},
+      {bottle:"Hydration\nCream",line:"Hydration",name:"Mineral Hydration Cream",price:62,why:"Seals moisture in for all-day softness."},
+      {bottle:"Cleansing\nGel",line:"Cleanse",name:"Mineral Cleansing Gel",price:32,why:"Cleanses without ever stripping."}]},
+  illuminate:{ name:"The Illuminating Ritual",
+    reading:"Your skin is asking for light. Vitamin C and Dunaliella algae meet Dead Sea minerals to resurface, even tone, and reawaken a clear, lit-from-within radiance.",
+    set:[
+      {bottle:"Radiance\nSerum",line:"Radiance",name:"Mineral Radiance Serum",price:82,why:"Evens tone and restores luminosity."},
+      {bottle:"Mud\nMask",line:"Mineral Mud",name:"Mineral Mud Mask",price:42,why:"A weekly mineral reset for true clarity."},
+      {bottle:"Cleansing\nGel",line:"Cleanse",name:"Brightening Cleanser",price:34,why:"Lifts dullness gently, every day."}]},
+  restore:{ name:"The Restorative Ritual",
+    reading:"Your skin is asking for calm. Magnesium-rich Dead Sea minerals and soothing botanicals strengthen the barrier, quiet reactivity, and return sensitive skin to equilibrium.",
+    set:[
+      {bottle:"Soothing\nSerum",line:"Mineral Comfort",name:"Soothing Mineral Serum",price:76,why:"Calms reactivity and restores balance."},
+      {bottle:"Calming\nCream",line:"Comfort",name:"Calming Moisturizer",price:58,why:"All-day comfort for sensitive skin."},
+      {bottle:"Gentle\nCleanser",line:"Cleanse",name:"Gentle Mineral Cleanser",price:32,why:"Cleanses without disturbing the barrier."}]}
+};
+
+const QUESTIONS=[
+  { title:"When you consider your skin, what does it most ask of you?",
+    options:[
+      {key:"rejuvenate", t:"Renewal",       d:"Firmness, smoothness, the signature of time softened."},
+      {key:"replenish",  t:"Replenishment", d:"Deep, lasting hydration that holds."},
+      {key:"illuminate", t:"Radiance",      d:"Clarity and an even, luminous tone."},
+      {key:"restore",    t:"Restoration",   d:"Calm, comfort, and resilience."}]},
+  { title:"By the end of the day, your skin most often feels…",
+    options:[
+      {key:"rejuvenate", t:"Less firm, more tired", d:"Contours softer, fatigue more visible."},
+      {key:"replenish",  t:"Tight and thirsty",     d:"Comfort fades and it asks for water."},
+      {key:"illuminate", t:"Dull and uneven",       d:"Its light has quietly withdrawn."},
+      {key:"restore",    t:"Reactive and warm",     d:"Easily unsettled by the day."}]},
+  { title:"Six weeks from now, you would love to see…",
+    options:[
+      {key:"rejuvenate", t:"Firmer, smoother contours", d:"A visibly renewed surface."},
+      {key:"replenish",  t:"Plump, cushioned hydration",d:"Skin that holds its moisture."},
+      {key:"illuminate", t:"A clear, lit-from-within glow", d:"Tone evened, radiance restored."},
+      {key:"restore",    t:"Calm, resilient comfort",  d:"A barrier at peace."}]}
+];
+
+let dx={ q:0, votes:[] };
+const dpad=document.getElementById("dpad");
+const money=n=>"$"+n;
+function toDiagnostic(){ document.getElementById("diagnostic").scrollIntoView({behavior:"smooth"});
+  setTimeout(renderQ,500); }
+function dTop(idx,total){ const pct=Math.round(idx/total*100);
+  return `<div class="d-top"><div class="ln"><div class="fill" style="width:${pct}%"></div></div>
+    <div class="st">${String(idx+1).padStart(2,"0")} / ${String(total).padStart(2,"0")}</div></div>`; }
+function renderQ(){
+  const q=QUESTIONS[dx.q];
+  dpad.innerHTML=`<div class="fade">
+    ${dTop(dx.q,QUESTIONS.length)}
+    <p class="q-kicker">The Consultation</p>
+    <h2 class="q-title">${q.title}</h2>
+    <div class="options">
+      ${q.options.map((o,i)=>`<button class="opt" onclick="dAnswer('${o.key}')">
+        <span class="num">${["I","II","III","IV"][i]}</span>
+        <span><span class="ot">${o.t}</span><span class="od">${o.d}</span></span>
+        <span class="oar">→</span></button>`).join("")}
+    </div></div>`;
+  dpad.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function dAnswer(key){ dx.votes[dx.q]=key;
+  if(dx.q<QUESTIONS.length-1){ dx.q++; renderQ(); } else { renderResult(); } }
+function scoreProtocol(){ const t={}; dx.votes.forEach(k=>t[k]=(t[k]||0)+1);
+  let best=null,bestN=-1; const order=[dx.votes[0],...Object.keys(PROTOCOLS)];
+  order.forEach(k=>{ if(k&&(t[k]||0)>bestN){ bestN=t[k]||0; best=k; }}); return best||"replenish"; }
+function renderResult(){
+  const p=PROTOCOLS[scoreProtocol()];
+  const sub=p.set.reduce((s,x)=>s+x.price,0); const setPrice=Math.round(sub*0.85);
+  dpad.innerHTML=`<div class="fade">
+    <div class="res-head">
+      <p class="q-kicker">Your Skin Protocol</p>
+      <h2 class="res-name">${p.name}</h2>
+      <div class="rule"><span class="ln"></span><span class="st">✦</span><span class="ln"></span></div>
+    </div>
+    <p class="reading">${p.reading}</p>
+    <div class="set-h"><span class="lbl">The Set</span><span class="ln"></span></div>
+    ${p.set.map(x=>`<div class="product"><div class="pimg">${x.bottle}</div>
+      <div style="flex:1;min-width:0"><div class="pl">${x.line}</div><div class="pn">${x.name}</div>
+        <div class="pw">${x.why}</div><div class="px">${money(x.price)}</div></div></div>`).join("")}
+    <div class="set-cta">
+      <p class="q-kicker" style="color:var(--gold-soft)">Curated as a set</p>
+      <div class="price" style="margin-top:10px"><span class="now">${money(setPrice)}</span><span class="was">${money(sub)}</span></div>
+      <div class="save">The complete ritual · complimentary mineral samples</div>
+      <button class="btn" onclick="alert('In the real build: adds the full set to the AHAVA cart in one step.')">Shop the ${p.name.replace("The ","").replace(" Ritual","")} set</button>
+    </div>
+    <p class="res-foot"><a href="#" onclick="restartD();return false">Retake the consultation</a></p>
+  </div>`;
+  document.getElementById("diagnostic").scrollIntoView({behavior:"smooth"});
+}
+function restartD(){ dx={q:0,votes:[]}; renderQ(); }
+</script>
+</body>
+</html>
